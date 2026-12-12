@@ -1,0 +1,411 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  WEBSITE_COORDINATOR
+  CONTENT_EDITOR
+  APPROVER
+  PROGRAMME_COORDINATOR
+  FINANCE_REVIEWER
+  WELFARE_CASEWORKER
+}
+
+enum CommunityCategory {
+  BUDDHIST
+  MAHAR
+}
+
+enum MembershipStatus {
+  PENDING_ELIGIBILITY
+  PAYMENT_PENDING
+  PENDING_FINANCE_REVIEW
+  ACTIVE
+  LAPSED
+  REJECTED
+}
+
+enum PaymentCycleType {
+  INITIAL_YEAR_1
+  RENEWAL_YEAR_2_PLUS
+}
+
+enum PaymentVerificationStatus {
+  AWAITING_UTR
+  PENDING_FINANCE_REVIEW
+  VERIFIED
+  REJECTED
+}
+
+enum VolunteerStatus {
+  PENDING_REVIEW
+  INDUCTED
+  ACTIVE
+  INACTIVE
+}
+
+enum HelpCaseStatus {
+  RECEIVED
+  IN_ASSESSMENT
+  REFERRED
+  CLOSED
+}
+
+enum GrievanceStatus {
+  OPEN
+  UNDER_REVIEW
+  ESCALATED
+  RESOLVED
+}
+
+enum TicketType {
+  ENQUIRY
+  GRIEVANCE
+  CORRECTION
+}
+
+enum OpportunityType {
+  SCHOLARSHIP
+  EXAM_ALERT
+  VERIFIED_JOB
+  SKILL_TRAINING
+}
+
+enum TransparencyDocType {
+  ANNUAL_REPORT
+  AUDITED_ACCOUNT
+  PROJECT_SUMMARY
+  POLICY
+  OFFICE_BEARER_LIST
+}
+
+model AdminUser {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  fullName     String
+  role         AdminRole
+  passwordHash String
+  mfaSecret    String?
+  mfaEnabled   Boolean    @default(false)
+  isActive     Boolean    @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  auditLogs              AuditLog[]
+  approvedMembers        Member[]              @relation("MemberApprover")
+  verifiedPayments       MembershipPayment[]   @relation("PaymentVerifier")
+  assignedHelpCases      HelpRequest[]         @relation("Caseworker")
+}
+
+model SiteSettings {
+  id                     String   @id @default("singleton")
+  societyLegalNameEn     String
+  societyLegalNameMr     String
+  shortName              String
+  registrationNumber     String   // Editable placeholder until verified docs arrive
+  registrationDatePlace  String
+  charityTrustNumber     String
+  registeredAddressEn    String
+  registeredAddressMr    String
+  officialEmail          String
+  officialPhone          String
+  grievanceEmail         String
+  societyUpiId           String
+  societyUpiName         String
+  donationsEnabled       Boolean  @default(false) // Phase 3 toggle
+  tax80gNotice           String
+  lastUpdatedAt          DateTime @default(now())
+  updatedBy              String?
+}
+
+model Member {
+  id                       String            @id @default(cuid())
+  applicationRef           String            @unique
+  membershipId             String?           @unique
+  fullName                 String
+  nationality              String            @default("Indian")
+  communityCategory        CommunityCategory
+  phone                    String
+  email                    String?
+  district                 String
+  taluka                   String?
+  address                  String
+  occupation               String?
+  selfDeclarationAccepted  Boolean           @default(false)
+  privacyConsentAccepted   Boolean           @default(false)
+  codeOfConductAccepted    Boolean           @default(false)
+  consentRecordedAt        DateTime          @default(now())
+
+  // Private Caste Certificate file metadata (never served publicly)
+  casteCertStorageKey      String
+  casteCertOriginalName    String
+  casteCertMimeType        String
+  casteCertSizeBytes       Int
+
+  status                   MembershipStatus  @default(PENDING_ELIGIBILITY)
+  eligibilityReviewedAt    DateTime?
+  eligibilityRemarks       String?
+  approverId               String?
+  approver                 AdminUser?        @relation("MemberApprover", fields: [approverId], references: [id])
+
+  currentCycleYear         Int               @default(0) // 0 until Year 1 verified, then 1, 2, 3...
+  validFrom                DateTime?
+  validUntil               DateTime?
+
+  createdAt                DateTime          @default(now())
+  updatedAt                DateTime          @updatedAt
+
+  payments                 MembershipPayment[]
+
+  @@index([status])
+  @@index([district])
+  @@index([communityCategory])
+  @@index([phone])
+}
+
+model MembershipPayment {
+  id                  String                    @id @default(cuid())
+  memberId            String
+  member              Member                    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  cycleType           PaymentCycleType
+  targetCycleYear     Int
+  amountInr           Int                       // Strictly 1000 for INITIAL_YEAR_1, 600 for RENEWAL_YEAR_2_PLUS
+  paymentMode         String                    @default("UPI")
+  upiReferenceUtr     String?                   @unique
+  payerUpiApp         String?
+  utrSubmittedAt      DateTime?
+
+  verificationStatus  PaymentVerificationStatus @default(AWAITING_UTR)
+  verifierId          String?
+  verifier            AdminUser?                @relation("PaymentVerifier", fields: [verifierId], references: [id])
+  verifiedAt          DateTime?
+  verificationRemarks String?
+
+  receiptNumber       String?                   @unique
+  certificateNumber   String?                   @unique
+  certificateSentAt   DateTime?
+  coverageStart       DateTime?
+  coverageEnd         DateTime?
+
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
+
+  @@index([verificationStatus])
+  @@index([cycleType])
+}
+
+model VolunteerApplication {
+  id                  String          @id @default(cuid())
+  volunteerRef        String          @unique
+  fullName            String
+  phone               String
+  email               String?
+  district            String
+  areasOfInterest     String
+  skills              String
+  availability        String
+  languages           String
+  safeguardingAgreed  Boolean         @default(false)
+  privacyConsent      Boolean         @default(false)
+  status              VolunteerStatus @default(PENDING_REVIEW)
+  assignedCoordinator String?
+  notes               String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  @@index([district])
+  @@index([status])
+}
+
+model HelpRequest {
+  id                   String         @id @default(cuid())
+  caseRef              String         @unique
+  applicantName        String
+  phone                String
+  email                String?
+  district             String
+  supportCategory      String
+  essentialSummary     String
+  privacyConsent       Boolean        @default(false)
+  status               HelpCaseStatus @default(RECEIVED)
+  assignedCaseworkerId String?
+  assignedCaseworker   AdminUser?     @relation("Caseworker", fields: [assignedCaseworkerId], references: [id])
+  caseworkerNotes      String?
+  referralOutcome      String?
+  closedAt             DateTime?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  @@index([status])
+  @@index([district])
+}
+
+model Programme {
+  id                String   @id @default(cuid())
+  slug              String   @unique
+  pillarCode        String   // EDUCATION, EMPLOYMENT, WELFARE, WOMEN_YOUTH, AWARENESS, COMMUNITY
+  titleEn           String
+  titleMr           String
+  objectiveEn       String
+  objectiveMr       String
+  targetGroupEn     String
+  targetGroupMr     String
+  districtsCovered  String
+  eligibilityEn     String
+  eligibilityMr     String
+  howToApplyEn      String
+  howToApplyMr      String
+  requiredDocsEn    String
+  requiredDocsMr    String
+  budgetLimitNoteEn String
+  budgetLimitNoteMr String
+  responsibleOffice String
+  officialContact   String
+  outcomesSummaryEn String
+  outcomesSummaryMr String
+  reportingPeriod   String
+  isPublished       Boolean  @default(true)
+  lastUpdatedAt     DateTime @default(now())
+  createdAt         DateTime @default(now())
+}
+
+model Announcement {
+  id          String    @id @default(cuid())
+  titleEn     String
+  titleMr     String
+  summaryEn   String
+  summaryMr   String
+  category    String
+  isUrgent    Boolean   @default(false)
+  publishedAt DateTime  @default(now())
+  expiresAt   DateTime?
+  isArchived  Boolean   @default(false)
+  sourceLabel String?
+  createdAt   DateTime  @default(now())
+}
+
+model Opportunity {
+  id             String          @id @default(cuid())
+  type           OpportunityType
+  titleEn        String
+  titleMr        String
+  providerName   String
+  location       String
+  qualification  String
+  summaryEn      String
+  summaryMr      String
+  sourceUrl      String
+  deadline       DateTime?
+  lastVerifiedAt DateTime        @default(now())
+  isArchived     Boolean         @default(false)
+  reportCount    Int             @default(0)
+  createdAt      DateTime        @default(now())
+}
+
+model Event {
+  id                  String              @id @default(cuid())
+  slug                String              @unique
+  titleEn             String
+  titleMr             String
+  descriptionEn       String
+  descriptionMr       String
+  eventDate           DateTime
+  venueEn             String
+  venueMr             String
+  district            String
+  accessibilityInfoEn String
+  accessibilityInfoMr String
+  isCommunityCalendar Boolean             @default(false)
+  postEventReportEn   String?
+  postEventReportMr   String?
+  attendanceCount     Int?
+  isPublished         Boolean             @default(true)
+  createdAt           DateTime            @default(now())
+  registrations       EventRegistration[]
+}
+
+model EventRegistration {
+  id                 String   @id @default(cuid())
+  eventId            String
+  event              Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  registrationRef    String   @unique
+  participantName    String
+  phone              String
+  email              String?
+  district           String
+  accessibilityNeeds String?
+  commsConsent       Boolean  @default(false)
+  photoConsent       Boolean  @default(false)
+  attended           Boolean  @default(false)
+  createdAt          DateTime @default(now())
+}
+
+model ResourceItem {
+  id            String   @id @default(cuid())
+  titleEn       String
+  titleMr       String
+  category      String
+  language      String   // EN, MR, BILINGUAL
+  descriptionEn String
+  descriptionMr String
+  fileUrl       String
+  fileSizeLabel String
+  lastUpdatedAt DateTime @default(now())
+  isPublished   Boolean  @default(true)
+}
+
+model TransparencyDocument {
+  id             String              @id @default(cuid())
+  docType        TransparencyDocType
+  titleEn        String
+  titleMr        String
+  fiscalYear     String
+  summaryPlainEn String
+  summaryPlainMr String
+  fileUrl        String?
+  isApproved     Boolean             @default(true)
+  lastUpdatedAt  DateTime            @default(now())
+}
+
+model GrievanceTicket {
+  id                String          @id @default(cuid())
+  ticketRef         String          @unique
+  ticketType        TicketType
+  senderName        String
+  phone             String
+  email             String?
+  district          String?
+  category          String
+  subject           String
+  message           String
+  privacyConsent    Boolean         @default(false)
+  status            GrievanceStatus @default(OPEN)
+  assignedReviewer  String?
+  escalationNotes   String?
+  resolutionSummary String?
+  closedAt          DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+}
+
+model AuditLog {
+  id         String     @id @default(cuid())
+  actorId    String?
+  actor      AdminUser? @relation(fields: [actorId], references: [id])
+  actorRole  String
+  action     String
+  entityType String
+  entityId   String
+  summary    String
+  createdAt  DateTime   @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
