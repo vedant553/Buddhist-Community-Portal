@@ -7,6 +7,7 @@ import { Section } from "@/components/Section";
 import { OpportunityListClient } from "@/components/OpportunityListClient";
 import { getRequestLocale } from "@/lib/locale-server";
 import { prisma } from "@/lib/prisma";
+import { safeQuery } from "@/lib/site-data";
 import { AMBEDKAR_QUOTES } from "@/lib/constants";
 
 async function EducationCareersContent({
@@ -15,10 +16,14 @@ async function EducationCareersContent({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const locale = await getRequestLocale(searchParams);
-  const opportunities = await prisma.opportunity.findMany({
-    where: { isArchived: false },
-    orderBy: { lastVerifiedAt: "desc" },
-  });
+  const opportunities = await safeQuery(
+    () =>
+      prisma.opportunity.findMany({
+        where: { isArchived: false },
+        orderBy: { lastVerifiedAt: "desc" },
+      }),
+    [],
+  );
 
   const serialized = opportunities.map((o) => ({
     id: o.id,

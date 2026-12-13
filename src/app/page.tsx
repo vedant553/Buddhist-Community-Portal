@@ -20,7 +20,7 @@ import { prisma } from "@/lib/prisma";
 import { getRequestLocale } from "@/lib/locale-server";
 import { UI_COPY } from "@/lib/i18n";
 import { AMBEDKAR_QUOTES, VIDARBHA_DISTRICTS } from "@/lib/constants";
-import { getSiteSettings } from "@/lib/site-data";
+import { getSiteSettings, safeQuery } from "@/lib/site-data";
 
 function formatShortDate(date: Date, locale: "en" | "mr") {
   return date.toLocaleDateString(locale === "mr" ? "mr-IN" : "en-IN", {
@@ -48,24 +48,39 @@ async function HomeContent({
     opportunitiesCount,
   ] = await Promise.all([
     getSiteSettings(),
-    prisma.announcement.findMany({
-      where: { isArchived: false },
-      orderBy: [{ isUrgent: "desc" }, { publishedAt: "desc" }],
-      take: 3,
-    }),
-    prisma.programme.findMany({
-      where: { isPublished: true },
-      orderBy: { createdAt: "asc" },
-      take: 6,
-    }),
-    prisma.event.findMany({
-      where: { isPublished: true },
-      orderBy: { eventDate: "asc" },
-      take: 3,
-    }),
-    prisma.member.count({ where: { status: "ACTIVE" } }),
-    prisma.volunteerApplication.count(),
-    prisma.opportunity.count({ where: { isArchived: false } }),
+    safeQuery(
+      () =>
+        prisma.announcement.findMany({
+          where: { isArchived: false },
+          orderBy: [{ isUrgent: "desc" }, { publishedAt: "desc" }],
+          take: 3,
+        }),
+      [],
+    ),
+    safeQuery(
+      () =>
+        prisma.programme.findMany({
+          where: { isPublished: true },
+          orderBy: { createdAt: "asc" },
+          take: 6,
+        }),
+      [],
+    ),
+    safeQuery(
+      () =>
+        prisma.event.findMany({
+          where: { isPublished: true },
+          orderBy: { eventDate: "asc" },
+          take: 3,
+        }),
+      [],
+    ),
+    safeQuery(() => prisma.member.count({ where: { status: "ACTIVE" } }), 0),
+    safeQuery(() => prisma.volunteerApplication.count(), 0),
+    safeQuery(
+      () => prisma.opportunity.count({ where: { isArchived: false } }),
+      0,
+    ),
   ]);
 
   const pillarIcons: Record<string, React.ReactNode> = {

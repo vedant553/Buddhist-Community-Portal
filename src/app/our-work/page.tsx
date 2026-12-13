@@ -7,6 +7,7 @@ import { PageHeroBanner } from "@/components/PageHeroBanner";
 import { Section } from "@/components/Section";
 import { getRequestLocale } from "@/lib/locale-server";
 import { prisma } from "@/lib/prisma";
+import { safeQuery } from "@/lib/site-data";
 
 async function OurWorkContent({
   searchParams,
@@ -14,10 +15,14 @@ async function OurWorkContent({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const locale = await getRequestLocale(searchParams);
-  const programmes = await prisma.programme.findMany({
-    where: { isPublished: true },
-    orderBy: { createdAt: "asc" },
-  });
+  const programmes = await safeQuery(
+    () =>
+      prisma.programme.findMany({
+        where: { isPublished: true },
+        orderBy: { createdAt: "asc" },
+      }),
+    [],
+  );
 
   return (
     <PublicShell locale={locale}>

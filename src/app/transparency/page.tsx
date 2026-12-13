@@ -6,7 +6,7 @@ import { PageShellFallback } from "@/components/PageShellFallback";
 import { PageHeroBanner } from "@/components/PageHeroBanner";
 import { Section } from "@/components/Section";
 import { getRequestLocale } from "@/lib/locale-server";
-import { getSiteSettings } from "@/lib/site-data";
+import { getSiteSettings, safeQuery } from "@/lib/site-data";
 import { prisma } from "@/lib/prisma";
 
 async function TransparencyContent({
@@ -17,10 +17,14 @@ async function TransparencyContent({
   const locale = await getRequestLocale(searchParams);
   const [settings, docs] = await Promise.all([
     getSiteSettings(),
-    prisma.transparencyDocument.findMany({
-      where: { isApproved: true },
-      orderBy: { lastUpdatedAt: "desc" },
-    }),
+    safeQuery(
+      () =>
+        prisma.transparencyDocument.findMany({
+          where: { isApproved: true },
+          orderBy: { lastUpdatedAt: "desc" },
+        }),
+      [],
+    ),
   ]);
 
   return (

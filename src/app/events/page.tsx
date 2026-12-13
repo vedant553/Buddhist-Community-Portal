@@ -7,6 +7,7 @@ import { Section } from "@/components/Section";
 import { EventRegistrationPanel } from "@/components/EventRegistrationPanel";
 import { getRequestLocale } from "@/lib/locale-server";
 import { prisma } from "@/lib/prisma";
+import { safeQuery } from "@/lib/site-data";
 
 async function EventsContent({
   searchParams,
@@ -18,10 +19,14 @@ async function EventsContent({
   const preselected =
     typeof resolved?.register === "string" ? resolved.register : undefined;
 
-  const events = await prisma.event.findMany({
-    where: { isPublished: true },
-    orderBy: { eventDate: "asc" },
-  });
+  const events = await safeQuery(
+    () =>
+      prisma.event.findMany({
+        where: { isPublished: true },
+        orderBy: { eventDate: "asc" },
+      }),
+    [],
+  );
 
   const options = events.map((e) => ({
     id: e.id,

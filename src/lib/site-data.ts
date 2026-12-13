@@ -34,6 +34,18 @@ const FALLBACK_SETTINGS: PublicSiteSettings = {
   lastUpdatedAt: new Date("2026-12-13T00:00:00Z"),
 };
 
+export async function safeQuery<T>(
+  queryFn: () => Promise<T>,
+  fallback: T,
+): Promise<T> {
+  try {
+    return await queryFn();
+  } catch (err) {
+    console.error("Database query fallback triggered:", err);
+    return fallback;
+  }
+}
+
 export async function getSiteSettings(): Promise<PublicSiteSettings> {
   try {
     const row = await prisma.siteSettings.findUnique({

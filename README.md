@@ -31,9 +31,24 @@ Full-stack **Next.js (App Router, TypeScript) + PostgreSQL (Prisma) + Tailwind C
    pnpm run dev
    ```
 
-## Seeded Admin Accounts (Development / Staging)
+## Production Deployment (Vercel + Hosted PostgreSQL)
 
-All seeded roles share the dev password `BapAdmin@2026!` (change and enable MFA before production):
+1. Push the `main` branch to GitHub (keep `main` as your default and Production branch).
+2. Import the repository into Vercel (`Framework Preset: Next.js`, `Install Command: pnpm install`, `Build Command: pnpm run build`).
+3. Configure Environment Variables in Vercel:
+   - `DATABASE_URL` — Hosted PostgreSQL URL (e.g. Neon, Supabase, or Prisma Postgres with SSL).
+   - `AUTH_SESSION_SECRET` — Strong random secret (minimum 32 characters).
+   - `DEFAULT_SOCIETY_UPI_ID` / `DEFAULT_SOCIETY_UPI_NAME` — Optional initial UPI values.
+4. Push the Prisma schema and seed initial data against your production PostgreSQL database once:
+   ```bash
+   pnpm exec prisma db push
+   pnpm run db:seed
+   ```
+5. Verify `/api/health` returns `{"status":"ok","database":"connected"}` and immediately rotate the seeded admin passwords in `/admin`.
+
+## Seeded Admin Accounts (Development / Initial Staging)
+
+All seeded roles share the dev password `BapAdmin@2026!` (change immediately in production):
 - `approver@bapvidarbha.org` (`APPROVER` — Caste Certificate & Eligibility review)
 - `finance@bapvidarbha.org` (`FINANCE_REVIEWER` — UPI UTR verification & PDF Certificate issuance)
 - `superadmin@bapvidarbha.org` (`SUPER_ADMIN` — Full portal, Settings & Audit trail)

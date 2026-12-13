@@ -7,6 +7,7 @@ import { PageHeroBanner } from "@/components/PageHeroBanner";
 import { Section } from "@/components/Section";
 import { getRequestLocale } from "@/lib/locale-server";
 import { prisma } from "@/lib/prisma";
+import { safeQuery } from "@/lib/site-data";
 
 async function ResourcesContent({
   searchParams,
@@ -15,13 +16,21 @@ async function ResourcesContent({
 }) {
   const locale = await getRequestLocale(searchParams);
   const [resources, announcements] = await Promise.all([
-    prisma.resourceItem.findMany({
-      where: { isPublished: true },
-      orderBy: { lastUpdatedAt: "desc" },
-    }),
-    prisma.announcement.findMany({
-      orderBy: [{ isArchived: "asc" }, { publishedAt: "desc" }],
-    }),
+    safeQuery(
+      () =>
+        prisma.resourceItem.findMany({
+          where: { isPublished: true },
+          orderBy: { lastUpdatedAt: "desc" },
+        }),
+      [],
+    ),
+    safeQuery(
+      () =>
+        prisma.announcement.findMany({
+          orderBy: [{ isArchived: "asc" }, { publishedAt: "desc" }],
+        }),
+      [],
+    ),
   ]);
 
   return (
