@@ -16,7 +16,9 @@ export async function GET(
       return NextResponse.json({ error: "Member not found." }, { status: 404 });
     }
 
-    const fileBuffer = await readPrivateFile(member.casteCertStorageKey);
+    const fileBuffer = member.casteCertData
+      ? Buffer.from(member.casteCertData)
+      : await readPrivateFile(member.casteCertStorageKey);
 
     await prisma.auditLog.create({
       data: {

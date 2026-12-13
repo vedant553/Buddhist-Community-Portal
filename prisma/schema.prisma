@@ -143,11 +143,12 @@ model Member {
   codeOfConductAccepted    Boolean           @default(false)
   consentRecordedAt        DateTime          @default(now())
 
-  // Private Caste Certificate file metadata (never served publicly)
+  // Private Caste Certificate file metadata & PostgreSQL-backed bytes (never served publicly)
   casteCertStorageKey      String
   casteCertOriginalName    String
   casteCertMimeType        String
   casteCertSizeBytes       Int
+  casteCertData            Bytes?
 
   status                   MembershipStatus  @default(PENDING_ELIGIBILITY)
   eligibilityReviewedAt    DateTime?

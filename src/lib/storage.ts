@@ -41,9 +41,23 @@ export async function savePrivateCasteCertificate(
     `${new Date().getFullYear()}`,
     `${crypto.randomUUID()}${ext}`,
   );
-  const fullPath = assertSafeKey(key);
-  await fs.mkdir(path.dirname(fullPath), { recursive: true });
-  await fs.writeFile(fullPath, fileBuffer);
+
+  // Skip local filesystem writes on read-only serverless platforms (e.g. Vercel);
+  // the raw bytes are also persisted in PostgreSQL via Member.casteCertData.
+  if (process.env.VERCEL) {
+    return key;
+  }
+
+  try {
+    const fullPath = assertSafeKey(key);
+    await fs.mkdir(path.dirname(fullPath), { recursive: true });
+    await fs.writeFile(fullPath, fileBuffer);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (code !== "EROFS" && code !== "EACCES" && code !== "EPERM") {
+      throw err;
+    }
+  }
   return key;
 }
 

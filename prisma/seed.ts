@@ -6,14 +6,11 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-async function ensureSampleCasteCert(): Promise<string> {
+async function ensureSampleCasteCert(): Promise<{
+  key: string;
+  bytes: Uint8Array<ArrayBuffer>;
+}> {
   const key = "caste-certificates/seed/sample-caste-certificate.pdf";
-  const privateRoot = path.resolve(
-    process.cwd(),
-    process.env.PRIVATE_STORAGE_DIR || "./storage/private",
-  );
-  const fullPath = path.join(privateRoot, key);
-  await fs.mkdir(path.dirname(fullPath), { recursive: true });
 
   const doc = await PDFDocument.create();
   const page = doc.addPage([595, 420]);
@@ -35,14 +32,29 @@ async function ensureSampleCasteCert(): Promise<string> {
     { x: 50, y: 295, size: 11, font: regular },
   );
 
-  const bytes = await doc.save();
-  await fs.writeFile(fullPath, Buffer.from(bytes));
-  return key;
+  const rawBytes = await doc.save();
+  const bytes = new Uint8Array(rawBytes.length);
+  bytes.set(rawBytes);
+
+  try {
+    const privateRoot = path.resolve(
+      process.cwd(),
+      process.env.PRIVATE_STORAGE_DIR || "./storage/private",
+    );
+    const fullPath = path.join(privateRoot, key);
+    await fs.mkdir(path.dirname(fullPath), { recursive: true });
+    await fs.writeFile(fullPath, bytes);
+  } catch {
+    // Ignore filesystem write errors in read-only serverless environments
+  }
+
+  return { key, bytes };
 }
 
 async function main() {
   const defaultPasswordHash = await bcrypt.hash("BapAdmin@2026!", 12);
-  const sampleCertKey = await ensureSampleCasteCert();
+  const sampleCert = await ensureSampleCasteCert();
+  const sampleCertKey = sampleCert.key;
 
   // 1. SiteSettings (CMS-configurable legal placeholders)
   await prisma.siteSettings.upsert({
@@ -563,7 +575,8 @@ async function main() {
         casteCertStorageKey: sampleCertKey,
         casteCertOriginalName: "prashant_caste_cert.pdf",
         casteCertMimeType: "application/pdf",
-        casteCertSizeBytes: 12450,
+        casteCertSizeBytes: sampleCert.bytes.length,
+        casteCertData: sampleCert.bytes,
         status: "PENDING_ELIGIBILITY",
         currentCycleYear: 0,
       },
@@ -588,7 +601,8 @@ async function main() {
         casteCertStorageKey: sampleCertKey,
         casteCertOriginalName: "savita_caste_cert.pdf",
         casteCertMimeType: "application/pdf",
-        casteCertSizeBytes: 12450,
+        casteCertSizeBytes: sampleCert.bytes.length,
+        casteCertData: sampleCert.bytes,
         status: "PENDING_FINANCE_REVIEW",
         eligibilityReviewedAt: new Date("2026-12-10T10:00:00Z"),
         eligibilityRemarks: "Caste certificate & Indian citizenship verified.",
@@ -629,7 +643,8 @@ async function main() {
         casteCertStorageKey: sampleCertKey,
         casteCertOriginalName: "nilesh_caste_cert.pdf",
         casteCertMimeType: "application/pdf",
-        casteCertSizeBytes: 12450,
+        casteCertSizeBytes: sampleCert.bytes.length,
+        casteCertData: sampleCert.bytes,
         status: "ACTIVE",
         eligibilityReviewedAt: new Date("2025-12-15T11:00:00Z"),
         eligibilityRemarks: "Verified.",
@@ -679,7 +694,8 @@ async function main() {
         casteCertStorageKey: sampleCertKey,
         casteCertOriginalName: "vandana_caste_cert.pdf",
         casteCertMimeType: "application/pdf",
-        casteCertSizeBytes: 12450,
+        casteCertSizeBytes: sampleCert.bytes.length,
+        casteCertData: sampleCert.bytes,
         status: "LAPSED",
         eligibilityReviewedAt: new Date("2024-01-10T10:00:00Z"),
         eligibilityRemarks: "Verified.",

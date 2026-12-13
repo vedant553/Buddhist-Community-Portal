@@ -76,9 +76,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: fileCheck.error }, { status: 400 });
     }
 
-    const arrayBuffer = await file.arrayBuffer();
+    const fileBuffer = Buffer.from(await file.arrayBuffer());
     const storageKey = await savePrivateCasteCertificate(
-      Buffer.from(arrayBuffer),
+      fileBuffer,
       file.type,
     );
 
@@ -105,6 +105,7 @@ export async function POST(request: Request) {
         casteCertOriginalName: file.name.slice(0, 120),
         casteCertMimeType: file.type,
         casteCertSizeBytes: file.size,
+        casteCertData: fileBuffer,
         status: "PENDING_ELIGIBILITY",
         currentCycleYear: 0,
       },
