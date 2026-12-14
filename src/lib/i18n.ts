@@ -27,12 +27,13 @@ export const UI_COPY = {
     hero: {
       badge: "Vidarbha Community Welfare & Educational Gateway",
       title:
-        "To build an educated, organised, empowered and compassionate Buddhist community in Vidarbha.",
+        "Educated, Organised, Empowered Building Vidarbha's Buddhist Community",
       subtitle:
-        "Advancing education, livelihood, social support, equal opportunity, youth development and collective action—guided by constitutional values, Dr. Babasaheb Ambedkar’s legacy, and Vidarbha’s district and diaspora networks.",
-      ctaJoin: "Become a Member",
-      ctaHelp: "Request Guidance / Help",
+        "Advancing education, livelihood, and equal opportunity guided by Dr. Babasaheb Ambedkar's legacy and constitutional values.",
+      ctaJoin: "Join as a Member",
+      ctaHelp: "Get Help & Guidance",
       ctaVolunteer: "Volunteer With Us",
+      ctaOpportunities: "Explore Opportunities",
     },
     membership: {
       title: "Society Membership & Annual Renewal",
@@ -87,12 +88,13 @@ export const UI_COPY = {
     hero: {
       badge: "विदर्भ समुदाय कल्याण आणि शैक्षणिक माहिती केंद्र",
       title:
-        "विदर्भात सुशिक्षित, संघटित, सक्षम आणि करुणामय बौद्ध समाज घडविणे.",
+        "सुशिक्षित, संघटित, सक्षम विदर्भातील बौद्ध समाज घडविणे.",
       subtitle:
-        "शिक्षण, रोजगार, सामाजिक सहाय्य, समान संधी, युवक विकास आणि सामूहिक कार्यातून प्रगती—संवैधानिक मूल्ये, डॉ. बाबासाहेब आंबेडकर यांचा वारसा आणि विदर्भातील जिल्हा व प्रवासी समुदाय जाळ्याद्वारे जोडणारे व्यासपीठ.",
-      ctaJoin: "सदस्यत्व नोंदणी",
-      ctaHelp: "मदत / मार्गदर्शन विनंती",
+        "शिक्षण, रोजगार आणि समान संधींची प्रगती डॉ. बाबासाहेब आंबेडकर यांच्या वारशाने आणि संवैधानिक मूल्यांने प्रेरित.",
+      ctaJoin: "सदस्य व्हा",
+      ctaHelp: "मदत मिळवा",
       ctaVolunteer: "स्वयंसेवक व्हा",
+      ctaOpportunities: "संधी पहा",
     },
     membership: {
       title: "सोसायटी सदस्यत्व आणि वार्षिक नूतनीकरण",

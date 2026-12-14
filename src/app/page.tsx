@@ -15,7 +15,7 @@ import {
 import { PublicShell } from "@/components/PublicShell";
 import { PageShellFallback } from "@/components/PageShellFallback";
 import { Section } from "@/components/Section";
-import { DharmachakraSvg } from "@/components/BrandEmblems";
+import { HeroBackgroundSlideshow } from "@/components/HeroBackgroundSlideshow";
 import { prisma } from "@/lib/prisma";
 import { getRequestLocale } from "@/lib/locale-server";
 import { UI_COPY } from "@/lib/i18n";
@@ -96,72 +96,46 @@ async function HomeContent({
     <PublicShell locale={locale}>
       {/* 1. Editorial Hero — fits cleanly in one viewport */}
       <section className="relative overflow-hidden min-h-[calc(100svh-104px)] flex items-center py-10 sm:py-12">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#091B33] via-[#0F294A] to-[#173B69]" />
-        <div className="pointer-events-none absolute -top-24 left-[10%] text-white opacity-[0.06]" aria-hidden="true">
-          <DharmachakraSvg className="w-[620px] h-[620px]" />
-        </div>
-        <div className="pointer-events-none absolute -bottom-24 -right-24 text-[#C98A1A]/10" aria-hidden="true">
-          <DharmachakraSvg className="w-[460px] h-[460px]" />
-        </div>
-        <div className="radial-glow" />
-
+        <HeroBackgroundSlideshow />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
-          <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-12">
-            <div className="lg:col-span-6 space-y-5">
-              <h1
-                className="reveal font-serif text-3xl sm:text-4xl lg:text-[42px] xl:text-[46px] font-bold leading-[1.15] text-white tracking-tight"
-                style={{ animationDelay: "0.05s" }}
-              >
-                {t.hero.title}
-              </h1>
+          <div className="relative z-10 max-w-3xl space-y-6">
+            <h1
+              className="reveal font-serif text-3xl sm:text-4xl lg:text-[42px] xl:text-[46px] font-bold leading-[1.15] text-white tracking-tight"
+              style={{ animationDelay: "0.05s" }}
+            >
+              {t.hero.title}
+            </h1>
 
-              <p
-                className="reveal text-base sm:text-lg text-slate-200 leading-relaxed"
-                style={{ animationDelay: "0.15s" }}
-              >
-                {t.hero.subtitle}
-              </p>
+            <p
+              className="reveal text-base sm:text-lg text-slate-200 leading-relaxed"
+              style={{ animationDelay: "0.15s" }}
+            >
+              {t.hero.subtitle}
+            </p>
 
-              <div
-                className="reveal flex flex-wrap gap-3 pt-1"
-                style={{ animationDelay: "0.25s" }}
+            <div
+              className="reveal flex flex-wrap gap-3 pt-1"
+              style={{ animationDelay: "0.25s" }}
+            >
+              <Link
+                href="/join-us"
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-[#C98A1A] hover:bg-[#B45309] text-white font-semibold text-sm sm:text-base shadow-lg shadow-black/20 transition-all hover:-translate-y-0.5"
               >
-                <Link
-                  href="/join-us"
-                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-[#C98A1A] hover:bg-[#B45309] text-white font-semibold text-sm sm:text-base shadow-lg shadow-black/20 transition-all hover:-translate-y-0.5"
-                >
-                  <span>{t.hero.ctaJoin}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-                <Link
-                  href="/get-help"
-                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-white text-[#0F294A] hover:bg-slate-100 font-semibold text-sm sm:text-base shadow-sm transition-all hover:-translate-y-0.5"
-                >
-                  <span>{t.hero.ctaHelp}</span>
-                </Link>
-                <Link
-                  href="/education-careers"
-                  className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl border border-white/30 text-white hover:bg-white/10 font-semibold text-sm sm:text-base transition-colors"
-                >
-                  <span>
-                    {locale === "mr" ? "शिष्यवृत्ती व नोकऱ्या" : "Scholarships & Jobs"}
-                  </span>
-                </Link>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6 relative">
-              <div className="relative aspect-[16/10] rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl">
-                <Image
-                  src="/images/hero-community.jpg"
-                  alt="Students and mentor collaborating in a Vidarbha community study center"
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#091B33]/50 via-transparent to-transparent" />
-              </div>
+                <span>{t.hero.ctaJoin}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/get-help"
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-white text-[#0F294A] hover:bg-slate-100 font-semibold text-sm sm:text-base shadow-sm transition-all hover:-translate-y-0.5"
+              >
+                <span>{t.hero.ctaHelp}</span>
+              </Link>
+              <Link
+                href="/education-careers"
+                className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl border border-white/30 text-white hover:bg-white/10 font-semibold text-sm sm:text-base transition-colors"
+              >
+                <span>{t.hero.ctaOpportunities}</span>
+              </Link>
             </div>
           </div>
         </div>
